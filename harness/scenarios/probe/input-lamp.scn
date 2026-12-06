@@ -1,0 +1,31 @@
+title PROBE screen: the PROBE INPUT lamp follows the probe input and counts touches
+needs stock
+include ../common/ready.scn
+screen probe
+wait prop.pr-probe-in == "off" within 5
+expect prop.pr-touches == 0
+shot open
+# Touch the stylus: the lamp lights and the touch is counted.
+hal sim-probe 1
+wait prop.pr-probe-in == "on" within 2
+expect prop.pr-touches == 1
+expect stat.probe_val == 1
+shot tripped
+hal sim-probe 0
+wait prop.pr-probe-in == "off" within 2
+# Two more taps.
+hal sim-probe 1
+wait prop.pr-probe-in == "on" within 2
+hal sim-probe 0
+wait prop.pr-probe-in == "off" within 2
+hal sim-probe 1
+wait prop.pr-probe-in == "on" within 2
+hal sim-probe 0
+wait prop.pr-touches == 3 within 2
+wait prop.pr-probe-in == "off" within 2
+shot counted
+# The count starts again each time PROBE opens.
+screen run
+idle 5
+screen probe
+wait prop.pr-touches == 0 within 2

@@ -80,6 +80,55 @@ component ValueRow inherits Rectangle {
     TouchArea { enabled: root.enabled; clicked => { Actions.edit("prun-" + p.id); } }
 }
 
+// The probe input, live: touch the stylus and it lights, so the wiring
+// can be checked without running anything. Not a control. Its size is
+// fixed, so lighting it moves nothing; it lights at once (a touch can be
+// short) and the count catches a tap too quick to see.
+component ProbeLamp inherits Rectangle {
+    property <bool> on: Live.pr-probe-in == "on";
+    property <bool> none: Live.pr-probe-in == "";
+    height: 112px;
+    border-radius: Theme.radius-ctl;
+    background: on ? Theme.good-soft : Theme.well;
+    VerticalLayout {
+        padding: 12px;
+        padding-left: 16px;
+        spacing: 6px;
+        Caption { height: 20px; vertical-alignment: center; text: "PROBE INPUT"; }
+        HorizontalLayout {
+            height: 40px;
+            spacing: 14px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 28px; height: 28px; border-radius: 14px;
+                    background: on ? Theme.good : transparent;
+                    border-width: on ? 0 : 3px;
+                    border-color: Theme.dim;
+                }
+            }
+            Text {
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+                text: none ? "NO SIGNAL" : on ? "TRIPPED" : "OPEN";
+                font-family: Theme.display;
+                font-size: Theme.t-big;
+                letter-spacing: 1.6px;
+                color: on ? Theme.good : Theme.muted;
+            }
+        }
+        Text {
+            height: 22px;
+            vertical-alignment: center;
+            text: none ? "LinuxCNC is not running." : Live.pr-touches == 0 ? "Touch the stylus to test it." : Live.pr-touches == 1 ? "1 touch seen" : Live.pr-touches + " touches seen";
+            font-family: Theme.body;
+            font-size: Theme.t-small;
+            color: Theme.dim;
+            overflow: elide;
+        }
+    }
+}
+
 export component ProbeScreen inherits Rectangle {
     property <bool> locked: Live.manual-locked;
     property <bool> more-open: Live.pr-dialog == "more";
@@ -115,6 +164,7 @@ export component ProbeScreen inherits Rectangle {
                 }
                 for s in Live.pr-shapes: Btn { height: Theme.h-choice; text: s.label; on: s.on; enabled: !Live.pr-running; clicked => { Actions.probe-shape(s.id); } }
                 Rectangle { vertical-stretch: 1; }
+                ProbeLamp { }
             }
         }
         // Where: the picture (its spots are the only controls on it) and

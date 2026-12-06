@@ -381,6 +381,12 @@ export global Live {
     // Can this FIND setup become a job step / a job check of its size?
     in property <bool> pr-job-ok;
     in property <bool> pr-job-check;
+    // The probe input as LinuxCNC reads it now (motion.probe-input), for
+    // checking the wiring by touching the stylus: "on", "off", or "" with
+    // no LinuxCNC. pr-touches counts the touches seen since PROBE opened,
+    // so a tap too short to light the lamp for long still shows.
+    in property <string> pr-probe-in;
+    in property <int> pr-touches;
 
     // UTIL screen (util.rs).
     in property <[WarmStage]> wu-stages;

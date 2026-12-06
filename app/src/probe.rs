@@ -2284,6 +2284,7 @@ fn distance_mode(s: Option<&Status>) -> Option<&'static str> {
 }
 
 pub fn apply_status(ui: &MainWindow, probe: &Rc<RefCell<Probe>>, s: &Status) {
+    show_probe_input(ui, s);
     let mut p = probe.borrow_mut();
     // Everything `check` reads, so the readiness hint never goes stale.
     let key = |o: &Status| (o.tool_in_spindle, o.power_on(), o.busy(), o.wcs, o.all_homed(), o.active_gcodes.contains(&400), o.g92_offset.iter().any(|v| *v != 0.0));
@@ -2298,6 +2299,21 @@ pub fn apply_status(ui: &MainWindow, probe: &Rc<RefCell<Probe>>, s: &Status) {
     p.pump();
     if was != Some(key(s)) || p.run.is_some() {
         p.show(ui);
+    }
+}
+
+/// The live probe input lamp: on or off, and the touches counted while
+/// PROBE is open (from zero each time it opens).
+fn show_probe_input(ui: &MainWindow, s: &Status) {
+    let live = ui.global::<Live>();
+    let was = live.get_pr_probe_in();
+    let now = if s.probe_val { "on" } else { "off" };
+    // Counted only on PROBE; opening it starts the count again (main.rs).
+    if now == "on" && was == "off" && live.get_screen() == "probe" {
+        live.set_pr_touches(live.get_pr_touches() + 1);
+    }
+    if was != now {
+        live.set_pr_probe_in(now.into());
     }
 }
 

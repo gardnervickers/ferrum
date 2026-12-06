@@ -916,6 +916,10 @@ fn wire_actions(ui: &MainWindow, machine: &Handle, state: &Rc<RefCell<UiState>>,
             }
             // A PROBE dialog left open does not come back with the screen.
             live.set_pr_dialog("".into());
+            // The PROBE INPUT lamp counts touches from zero each time PROBE opens.
+            if id == "probe" && live.get_screen() != "probe" {
+                live.set_pr_touches(0);
+            }
             live.set_screen(id);
             // PROBE's preview starts with the screen, not a tick later.
             probe_anim::wake(&ui);
@@ -1313,6 +1317,7 @@ async fn run(
                         st.lost = true;
                         st.status = None;
                         live.set_connected(false);
+                        live.set_pr_probe_in("".into());
                         live.set_message(e.into());
                         live.set_message_error(true);
                     }
