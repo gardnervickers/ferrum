@@ -1,0 +1,32 @@
+title CHANGE TOOL (M6) on TOOLS: type a tool number, it loads with its length
+needs tc-loop
+allow-error not in the tool table
+include ../common/ready.scn
+screen tools
+# A tool that is not in the table is refused on the keypad, nothing sent.
+do edit "tool-change"
+wait prop.keypad-open == true within 5
+do keypad-key CLR
+do keypad-key "7"
+do keypad-done true
+expect prop.keypad-error == true
+expect prop.keypad-result contains "T7 is not in the tool table"
+do keypad-done false
+wait prop.keypad-open == false within 5
+expect stat.tool_in_spindle == 0
+# T2 (45 mm long in the stock table): M6 T2 G43.
+do edit "tool-change"
+wait prop.keypad-open == true within 5
+expect prop.keypad-label contains "CHANGE TOOL"
+do keypad-key CLR
+do keypad-key "2"
+sleep 1
+shot change-tool-keypad
+do keypad-done true
+wait prop.keypad-open == false within 5
+idle 30
+expect stat.tool_in_spindle == 2
+expect stat.tool_offset[2] ~= 45.0 +- 0.001
+expect prop.tool == "T2"
+expect prop.message contains "Changing to T2"
+shot change-tool-done

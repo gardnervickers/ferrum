@@ -1,0 +1,20 @@
+title CHANGE TOOL (M6) with the tool change dialog: typed tool, dialog, length applied
+needs tc-dialog inch
+include ../common/ready.scn
+screen tools
+do edit "tool-change"
+wait prop.keypad-open == true within 5
+do keypad-key CLR
+do keypad-key "3"
+do keypad-done true
+wait prop.keypad-open == false within 5
+wait prop.tc-open == true within 60
+expect prop.tc-tool contains T3
+shot change-tool-dialog
+do tc-seated-toggle
+wait prop.tc-can-resume == true within 5
+do tc-resume false
+idle 60
+expect stat.tool_in_spindle == 3
+# T3 is 1.0 in long in the stock inch table: G43 applied it.
+expect stat.tool_offset[2] ~= 1.0 +- 0.0001

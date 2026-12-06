@@ -211,9 +211,10 @@ export component ToolsScreen inherits Rectangle {
                         horizontal-stretch: 3; preferred-width: 0px; min-width: 0px;
                         kind: "go";
                         font-size: Layout.compact ? Theme.t-small : Theme.t-ctl;
-                        text: Live.tools-sel-label == "" ? Layout.compact ? "M6" : "M6 SELECTED" : "M6 " + Live.tools-sel-label;
-                        enabled: Live.tools-sel-label != "" && !locked && Live.power;
-                        clicked => { Actions.tools-m6(); }
+                        // Opens the keypad (the selected tool filled in) to type the tool for M6.
+                        text: Layout.compact ? "CHANGE TOOL" : "CHANGE TOOL (M6)";
+                        enabled: !locked && Live.power;
+                        clicked => { Actions.edit("tool-change"); }
                     }
                     Btn { horizontal-stretch: 3; preferred-width: 0px; min-width: 0px; font-size: Layout.compact ? Theme.t-small : Theme.t-ctl; text: Layout.compact ? "UNLOAD" : "UNLOAD SPINDLE"; hold: true; enabled: !locked && Live.power && Live.tool != "T0"; clicked => { Actions.tools-unload(); } }
                     Rectangle { width: Layout.compact ? 4px : 16px; }

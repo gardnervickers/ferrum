@@ -286,6 +286,26 @@ impl Tools {
         Ok(())
     }
 
+    /// CHANGE TOOL: M6 to tool `t`, then G43 so its length applies (the
+    /// same line the tool setter's macro and the old M6 button used).
+    fn change_tool(&mut self, t: i32) -> Result<(), String> {
+        if t <= 0 {
+            return Err("Type a tool number from 1 up. To empty the spindle use UNLOAD SPINDLE".into());
+        }
+        if !self.tools.iter().any(|x| x.t == t) {
+            return Err(format!("T{t} is not in the tool table: add it with NEW first"));
+        }
+        match &self.status {
+            Some(s) if !s.power_on() => return Err("Turn the machine on first".into()),
+            Some(s) if s.busy() => return Err("Wait for the program or MDI command to finish".into()),
+            _ => {}
+        }
+        self.selected = Some(t);
+        self.note(format!("Changing to T{t} (M6 T{t} G43)"), false);
+        self.machine.send(Command::Mdi(format!("M6 T{t} G43")));
+        Ok(())
+    }
+
     /// CHECK: measure the tool in the spindle and compare with the table.
     fn check(&mut self) -> Result<(), String> {
         let t = self.status.as_ref().map_or(0, |s| s.tool_in_spindle);
@@ -477,7 +497,8 @@ pub fn adjust_diameter(tools: &Rc<RefCell<Tools>>, t: i32, d: f64, cause: &str) 
 }
 
 /// Keypad values: "tool-z", "tool-d" (selected tool), their wear
-/// adjustments "tool-adj-z", "tool-adj-d", and "tool-new".
+/// adjustments "tool-adj-z", "tool-adj-d", "tool-new", and "tool-change"
+/// (CHANGE TOOL: M6 to a typed tool number).
 struct Keys(Rc<RefCell<Tools>>);
 
 impl KeypadTarget for Keys {
@@ -489,6 +510,7 @@ impl KeypadTarget for Keys {
             "tool-adj-z" => format!("T{t} ADD TO LENGTH (+ CUTS SHALLOWER)"),
             "tool-adj-d" => format!("T{t} ADD TO DIAMETER"),
             "tool-new" => "NEW TOOL NUMBER".into(),
+            "tool-change" => "CHANGE TOOL (M6) TO TOOL NUMBER".into(),
             _ => return None,
         })
     }
@@ -499,6 +521,8 @@ impl KeypadTarget for Keys {
             "tool-z" => Some(tool.map_or(0.0, |t| t.z)),
             "tool-d" => Some(tool.map_or(0.0, |t| t.d)),
             "tool-new" | "tool-adj-z" | "tool-adj-d" => Some(0.0),
+            // The selected tool, so CHANGE TOOL then ENTER loads it.
+            "tool-change" => Some(st.selected.unwrap_or(0) as f64),
             _ => None,
         }
     }
@@ -510,6 +534,8 @@ impl KeypadTarget for Keys {
             "tool-d" => st.edit(1, v, false),
             "tool-adj-z" => st.edit(0, v, true),
             "tool-adj-d" => st.edit(1, v, true),
+            "tool-change" if v.fract() != 0.0 => Err("Tool numbers are whole numbers".into()),
+            "tool-change" => st.change_tool(v as i32),
             _ => return None,
         };
         st.refresh();
@@ -584,14 +610,6 @@ pub fn wire_path(ui: &MainWindow, machine: &Handle, cfg: &Config, io: Option<Rc<
         let mut st = t.borrow_mut();
         st.selected = st.tools.get(i as usize).map(|x| x.t);
         st.refresh();
-    });
-    let t = tools.clone();
-    actions.on_tools_m6(move || {
-        let st = t.borrow();
-        match st.selected {
-            Some(n) => st.machine.send(Command::Mdi(format!("M6 T{n} G43"))),
-            None => st.note("Select a tool first", true),
-        }
     });
     let t = tools.clone();
     actions.on_tools_measure(move || {
