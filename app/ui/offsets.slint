@@ -1,5 +1,5 @@
 import { Theme, Layout } from "theme.slint";
-import { Live, Actions, OffsetRow, HistoryRow } from "state.slint";
+import { Live, Actions, OffsetRow, HistoryRow, VwcsRow } from "state.slint";
 import { Btn, Seg, Card, Label, H3, Note, Pill } from "widgets.slint";
 import { ListView } from "std-widgets.slint";
 
@@ -81,15 +81,16 @@ export component OffsetsScreen inherits Rectangle {
                     spacing: 12px;
                     H3 { vertical-alignment: center; text: "WORK OFFSETS"; }
                     HorizontalLayout {
-                        width: 320px;
+                        width: Layout.portrait ? 420px : 480px;
                         spacing: 0px;
-                        Seg { first: true; height: Theme.h-sm; font-size: Theme.t-body; text: "TABLE"; on: Live.offsets-view != "timeline"; clicked => { Live.offsets-view = "table"; } }
+                        Seg { first: true; height: Theme.h-sm; font-size: Theme.t-body; text: "TABLE"; on: Live.offsets-view == "table"; clicked => { Live.offsets-view = "table"; } }
+                        Seg { height: Theme.h-sm; font-size: Theme.t-body; text: "VIRTUAL"; on: Live.offsets-view == "virtual"; clicked => { Live.offsets-view = "virtual"; } }
                         Seg { last: true; height: Theme.h-sm; font-size: Theme.t-body; text: "TIMELINE"; on: Live.offsets-view == "timeline"; clicked => { Live.offsets-view = "timeline"; } }
                     }
                     Rectangle { horizontal-stretch: 1; }
                     if Live.offsets-g92 != "": Pill { text: Live.offsets-g92 + " ACTIVE"; kind: "warn"; }
                     if Live.offsets-g92 != "": Btn { max-width: 180px; preferred-width: 180px; min-width: 108px; horizontal-stretch: 1; height: Theme.h-sm; font-size: Theme.t-body; text: "CLEAR G92"; enabled: !locked; clicked => { Actions.offsets-clear-g92(); } }
-                    Label { width: 420px; horizontal-alignment: right; vertical-alignment: center; text: Live.offsets-view == "timeline" ? "NEWEST FIRST · TAP A CHANGE TO SELECT IT" : "TAP A ROW · TAP A VALUE TO EDIT"; }
+                    Label { width: Layout.portrait ? 300px : 420px; overflow: elide; horizontal-alignment: right; vertical-alignment: center; text: Live.offsets-view == "timeline" ? "NEWEST FIRST · TAP A CHANGE TO SELECT IT" : Live.offsets-view == "virtual" ? (Layout.portrait ? "TAP A VALUE TO EDIT" : "A STASH OF NAMED OFFSETS · TAP A VALUE TO EDIT") : "TAP A ROW · TAP A VALUE TO EDIT"; }
                 }
                 if Live.offsets-view == "timeline": Rectangle {
                     vertical-stretch: 1;
@@ -109,7 +110,7 @@ export component OffsetsScreen inherits Rectangle {
                     Note { horizontal-stretch: 1; vertical-alignment: center; text: Live.history-restore-note; }
                     Btn { max-width: 300px; preferred-width: 300px; min-width: 180px; horizontal-stretch: 1; text: Live.history-restore-label; hold: true; enabled: !locked && Live.history-selected >= 0; clicked => { Actions.history-restore(); } }
                 }
-                if Live.offsets-view != "timeline": HorizontalLayout {
+                if Live.offsets-view == "table": HorizontalLayout {
                     padding-left: 12px;
                     padding-right: 12px;
                     Label { width: root.wcs-w; text: "WCS"; }
@@ -120,7 +121,7 @@ export component OffsetsScreen inherits Rectangle {
                         Label { x: 0; width: parent.width - 20px; horizontal-alignment: right; text: c; }
                     }
                 }
-                if Live.offsets-view != "timeline": Rectangle {
+                if Live.offsets-view == "table": Rectangle {
                     vertical-stretch: 1;
                     background: Theme.well;
                     border-radius: Theme.radius-ctl;
@@ -159,7 +160,7 @@ export component OffsetsScreen inherits Rectangle {
                         }
                     }
                 }
-                if Live.offsets-view != "timeline": HorizontalLayout {
+                if Live.offsets-view == "table": HorizontalLayout {
                     height: Theme.h-ctl;
                     spacing: 10px;
                     Btn { max-width: 240px; preferred-width: 240px; min-width: 144px; horizontal-stretch: 1; text: "MAKE " + Live.offsets-sel-label + " ACTIVE"; enabled: !locked && !Live.offsets[Live.offsets-selected].active; clicked => { Actions.offsets-activate(); } }
@@ -172,8 +173,67 @@ export component OffsetsScreen inherits Rectangle {
                     Rectangle { horizontal-stretch: 1; }
                     Btn { max-width: 190px; preferred-width: 190px; min-width: 114px; horizontal-stretch: 1; text: "CLEAR ALL"; hold: true; enabled: !locked; clicked => { Actions.offsets-clear-all(); } }
                 }
+                // VIRTUAL: a stash of named offsets; STASH copies a slot in, LOAD writes one back.
+                if Live.offsets-view == "virtual": HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    Label { width: root.wcs-w + 40px; text: "VIRTUAL WCS"; }
+                    for c in Live.has-a ? ["X", "Y", "Z", "A", "ROT"] : ["X", "Y", "Z", "ROT"]: Rectangle {
+                        horizontal-stretch: 1;
+                        height: 24px;
+                        Label { x: 0; width: parent.width - 20px; horizontal-alignment: right; text: c; }
+                    }
+                }
+                if Live.offsets-view == "virtual": Rectangle {
+                    vertical-stretch: 1;
+                    background: Theme.well;
+                    border-radius: Theme.radius-ctl;
+                    clip: true;
+                    ListView {
+                        y: 4px;
+                        height: floor((parent.height - 8px) / 76px) * 76px;
+                        for v[i] in Live.vwcs: Rectangle {
+                            height: 76px;
+                            Rectangle {
+                                x: 4px; y: 2px; width: parent.width - 8px; height: parent.height - 4px;
+                                background: i == Live.vwcs-selected ? Theme.sel-soft : vt.pressed ? Theme.raised : transparent;
+                                border-radius: Theme.radius-sm;
+                                border-width: i == Live.vwcs-selected ? 2px : 0;
+                                border-color: Theme.sel;
+                                animate background { duration: Theme.quick; }
+                            }
+                            vt := TouchArea { clicked => { Actions.vwcs-select(i); } }
+                            HorizontalLayout {
+                                padding-left: 12px;
+                                padding-right: 12px;
+                                // The name, tap to rename.
+                                Rectangle {
+                                    width: root.wcs-w + 40px;
+                                    nt := TouchArea { clicked => { Actions.vwcs-select(i); Actions.text-edit("vwcs-name"); } }
+                                    Text { x: 0; width: parent.width - 12px; vertical-alignment: center; text: v.name; font-family: Theme.body; font-weight: 600; font-size: Theme.t-value; color: Theme.ink; overflow: elide; }
+                                }
+                                Cell { text: v.x; enabled: true; tapped => { Actions.vwcs-select(i); Actions.edit("vw-x"); } }
+                                Cell { text: v.y; enabled: true; tapped => { Actions.vwcs-select(i); Actions.edit("vw-y"); } }
+                                Cell { text: v.z; enabled: true; tapped => { Actions.vwcs-select(i); Actions.edit("vw-z"); } }
+                                if Live.has-a: Cell { text: v.a; enabled: true; tapped => { Actions.vwcs-select(i); Actions.edit("vw-a"); } }
+                                Cell { text: v.rot; enabled: true; tapped => { Actions.vwcs-select(i); Actions.edit("vw-r"); } }
+                            }
+                        }
+                    }
+                    if Live.vwcs.length == 0: Note { x: 40px; width: parent.width - 80px; horizontal-alignment: center; vertical-alignment: center; text: "No virtual WCS yet. Probe a fixture (a vise corner, the 4th axis) into a slot, then STASH copies that slot here under a name, as many as you like. LOAD puts one back into any of G54 to G59.3."; }
+                }
+                if Live.offsets-view == "virtual": HorizontalLayout {
+                    height: Theme.h-ctl;
+                    spacing: 10px;
+                    // Slot to stash and stash to slot; both open the slot list.
+                    Btn { max-width: 260px; preferred-width: 260px; min-width: 160px; horizontal-stretch: 1; text: "STASH A SLOT"; menu: true; clicked => { Actions.vwcs-stash(); } }
+                    Btn { max-width: 260px; preferred-width: 260px; min-width: 160px; horizontal-stretch: 1; text: "LOAD INTO"; menu: true; enabled: !locked && Live.vwcs-selected >= 0; clicked => { Actions.vwcs-load(); } }
+                    Btn { max-width: 180px; preferred-width: 180px; min-width: 110px; horizontal-stretch: 1; text: "RENAME"; enabled: Live.vwcs-selected >= 0; clicked => { Actions.text-edit("vwcs-name"); } }
+                    Rectangle { horizontal-stretch: 1; }
+                    Btn { max-width: 180px; preferred-width: 180px; min-width: 110px; horizontal-stretch: 1; text: "DELETE"; hold: true; enabled: Live.vwcs-selected >= 0; clicked => { Actions.vwcs-delete(); } }
+                }
                 // How the table is kept, inside the card with the rest.
-                Note { font-size: Theme.t-small; color: Theme.dim; text: "Changes go through MDI (G10 L2 / L20, G5x, G92.1). The active row is live from LinuxCNC; inactive rows come from the parameter file at startup and from edits made here."; }
+                Note { font-size: Theme.t-small; color: Theme.dim; text: Live.offsets-view == "virtual" ? "Virtual WCS are Ferrum's own copies, kept on this computer. STASH copies a slot in and leaves the slot as it is; LOAD writes the values into a slot with G10 L2 and names the slot, and TIMELINE can put the old values back." : "Changes go through MDI (G10 L2 / L20, G5x, G92.1). The active row is live from LinuxCNC; inactive rows come from the parameter file at startup and from edits made here."; }
             }
         }
     }

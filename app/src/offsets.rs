@@ -344,6 +344,16 @@ fn observed_cause(s: &Status, switched: bool) -> String {
     }
 }
 
+/// A work system's X Y Z A and rotation, as far as this screen knows them.
+pub fn row(o: &Rc<RefCell<Offsets>>, sys: usize) -> [f64; 5] {
+    o.borrow().table.get(sys).copied().unwrap_or_default()
+}
+
+/// The row chosen on OFFSETS.
+pub fn selected(o: &Rc<RefCell<Offsets>>) -> usize {
+    o.borrow().selected
+}
+
 /// The XY rotation of a work system, as far as this screen knows it.
 pub fn rotation(o: &Rc<RefCell<Offsets>>, sys: usize) -> f64 {
     o.borrow().table.get(sys).map_or(0.0, |r| r[4])

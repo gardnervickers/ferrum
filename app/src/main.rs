@@ -47,6 +47,7 @@ mod probe_defaults;
 mod probe_anim;
 mod tools;
 mod util;
+mod virtual_wcs;
 mod wcs_names;
 mod models;
 
@@ -1385,6 +1386,7 @@ async fn run(
     // Work offset names; the simulator keeps its own.
     wcs_names::wire(&ui, settings::Settings::at(if args.sim { "wcs-names-sim" } else { "wcs-names" }));
     let offsets = offsets::wire(&ui, &handle, &cfg, args.sim);
+    virtual_wcs::wire(&ui, &offsets, settings::Settings::at(if args.sim { "virtual-wcs-sim" } else { "virtual-wcs" }));
     // The simulator keeps its own timeline, beside its own tool table.
     let history_path = if args.sim { Some(job::cache_dir().join("sim-history.jsonl")) } else { settings::Settings::dir().map(|d| d.join("history.jsonl")) };
     history::wire(&ui, history_path, restore_fn(&offsets, &tools));
@@ -1830,6 +1832,7 @@ fn screenshot(args: &Args, cfg: &Config, modules: &[Box<dyn Module>], out: &Path
         }
     }
     let offsets = offsets::wire(&ui, &handle, cfg, true);
+    virtual_wcs::wire(&ui, &offsets, settings::Settings::memory());
     offsets::apply_status(&ui, &offsets, &s);
     plot::set_live(&ui, &plot, offsets::preflight_live(&offsets, &s));
     history::wire(&ui, None, restore_fn(&offsets, &tools));
@@ -1900,6 +1903,34 @@ fn screenshot(args: &Args, cfg: &Config, modules: &[Box<dyn Module>], out: &Path
                 actions.invoke_text_edit("wcs-name".into());
             }
             "wcs-sel:3" => actions.invoke_offsets_select(3),
+            // Virtual WCS: three stashed from the named slots, on their tab.
+            "vwcs" => {
+                live.set_offsets_view("virtual".into());
+                for (from, name) in [(0, ""), (1, "Vise corner"), (6, "")] {
+                    actions.invoke_vwcs_stash();
+                    actions.invoke_pick(from);
+                    if !name.is_empty() {
+                        actions.invoke_text_key("CLR".into());
+                        for c in name.chars() {
+                            actions.invoke_text_key(if c == ' ' { "SPACE".into() } else { c.to_string().into() });
+                        }
+                    }
+                    actions.invoke_text_done(true);
+                }
+                actions.invoke_vwcs_select(1);
+            }
+            "vwcs-empty" => live.set_offsets_view("virtual".into()),
+            "vwcs-load" => {
+                actions.invoke_vwcs_load();
+            }
+            // Load the first one into G56, then look at the table.
+            "vwcs-loaded" => {
+                actions.invoke_vwcs_select(0);
+                actions.invoke_vwcs_load();
+                actions.invoke_pick(2);
+                live.set_offsets_view("table".into());
+                actions.invoke_offsets_select(2);
+            }
             "pr-wcs" => {
                 actions.invoke_probe_mode("find".into());
                 actions.invoke_probe_wcs("G55".into());

@@ -19,6 +19,8 @@ export struct ToolRow { t: string, len: string, dia: string, comment: string, ne
 // One line of the offsets timeline (history.rs), newest first.
 export struct HistoryRow { when: string, what: string, tool: bool, change: string, cause: string }
 export struct CheckRow { t: string, status: string, kind: string, action: string }
+// A virtual WCS: a named offset stashed by Ferrum.
+export struct VwcsRow { name: string, x: string, y: string, z: string, a: string, rot: string }
 export struct OffsetRow { wcs: string, x: string, y: string, z: string, a: string, rot: string, active: bool, used: bool }
 export struct ProbeItem { id: string, label: string, on: bool }
 export struct ProbeSpot { id: string, x: float, y: float, w: float, h: float, r: float, on: bool }
@@ -304,6 +306,9 @@ export global Live {
     in property <string> offsets-g92;
     // "table" or "timeline" (per screen, not mirrored).
     in-out property <string> offsets-view: "table";
+    // Virtual WCS (virtual_wcs.rs): the stash and the chosen one (-1 none).
+    in property <[VwcsRow]> vwcs;
+    in property <int> vwcs-selected: -1;
     in property <[HistoryRow]> history;
     in property <int> history-selected: -1;
     in property <string> history-restore-label: "RESTORE";
@@ -594,6 +599,10 @@ export global Actions {
     callback offsets-clear();
     callback offsets-clear-all();
     callback offsets-clear-g92();
+    callback vwcs-select(index: int);
+    callback vwcs-stash();
+    callback vwcs-load();
+    callback vwcs-delete();
     callback history-select(index: int);
     callback history-restore();
     callback probe-mode(mode: string);

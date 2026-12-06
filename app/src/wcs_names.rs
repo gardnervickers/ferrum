@@ -91,11 +91,6 @@ pub fn set(i: usize, name: &str) -> Result<(), String> {
     STORE.with(|s| {
         let mut s = s.borrow_mut();
         let st = s.as_mut().ok_or("Names are not loaded")?;
-        if let Some(j) = st.names.iter().position(|o| !n.is_empty() && o.eq_ignore_ascii_case(&n)) {
-            if j != i {
-                return Err(format!("{} is already called {}", CODES[j], st.names[j]));
-            }
-        }
         st.names[i] = n.clone();
         let items: Vec<(String, String)> = (0..9).filter(|k| !st.names[*k].is_empty()).map(|k| (CODES[k].to_string(), st.names[k].clone())).collect();
         // Rewrite the file so a removed name goes too.
@@ -132,11 +127,11 @@ mod tests {
     }
 
     #[test]
-    fn duplicates_and_long_names_are_refused() {
+    fn long_names_are_refused() {
         fresh();
+        // Two slots may share a name (a virtual WCS loaded into a second slot).
         set(0, "Vise").unwrap();
-        assert!(set(2, "vise").unwrap_err().contains("G54"));
-        set(0, "VISE").unwrap();
+        set(2, "Vise").unwrap();
         assert!(set(3, &"x".repeat(MAX_CHARS + 1)).is_err());
         assert!(set(9, "x").is_err());
     }
