@@ -57,6 +57,9 @@ widgets in `app/ui/widgets.slint`.
   after 8 px of slack, so a tap or a wobble never jumps it; it shows the
   dragged value at once and sticks at 100 % on the way past. The − and +
   beside it keep their steps (detents), and tapping the value resets it.
+  Lists scroll with the finger and stop where it lets go: no fling, no
+  spring-back (`scroll.rs`; a fling read a busy Pi's bunched-up touch
+  events as a wild speed and threw the list to an end).
 - **Glyphs.** Arrows and chevrons are 2 px strokes like the nav icons
   (`Arrows`, `Chevron`, `Btn.menu`), not font triangles.
 - **Cheap to draw.** The Pi draws in software: flat fills and rounded

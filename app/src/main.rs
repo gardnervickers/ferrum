@@ -50,6 +50,7 @@ mod util;
 mod virtual_wcs;
 mod wcs_names;
 mod models;
+mod scroll;
 
 use config::Config;
 use machine::{Command, Event, Handle, Interp, JointSel, MessageKind, SpindleDirection, Status, TaskState, AXIS_LETTERS};
@@ -1046,6 +1047,7 @@ fn window_main(args: Args, cfg: Config, modules: Vec<Box<dyn Module>>, notes: Ve
     let renderer = renderer::install(choice);
     eprintln!("ferrum: drawing with {why}");
     let ui = MainWindow::new()?;
+    scroll::stop_on_release(ui.window());
     if !args.windowed && !args.sim {
         ui.window().set_fullscreen(true);
     }
@@ -1771,6 +1773,7 @@ fn screenshot(args: &Args, cfg: &Config, modules: &[Box<dyn Module>], out: &Path
     let (w, h) = args.size.unwrap_or((1920, 1080));
     let window = headless::install(w, h);
     let ui = MainWindow::new()?;
+    scroll::stop_on_release(ui.window());
     boot::init_brand(&ui);
     if args.size.is_some() {
         let s = layout_scale(w, h);
@@ -2044,6 +2047,50 @@ fn screenshot(args: &Args, cfg: &Config, modules: &[Box<dyn Module>], out: &Path
                 }
                 let at: Vec<String> = live.get_pr_points().iter().map(|p| format!("{}@{:.0},{:.0}", p.id, p.x, p.y)).collect();
                 eprintln!("points: {}", at.join(" "));
+            }
+            // "touch:x,y;x,y;...[;hold]": one finger down at the first
+            // point (window px), through the rest, up at the last, as a
+            // busy screen gets it: the moves arrive in bursts of three, 1 ms
+            // apart, with a 40 ms frame between bursts, and the finger lifts
+            // in the last burst. ";hold" keeps it still for 200 ms first. Then 1.5 s for any
+            // fling to finish. TOOLS used to fling to an end on such a
+            // release (scroll.rs).
+            w if w.starts_with("touch:") => {
+                use i_slint_core::input::TouchPhase;
+                use i_slint_core::platform::InternalEvent;
+                let body = w.split_once(':').unwrap().1;
+                let hold = body.ends_with(";hold");
+                let pts: Vec<(f32, f32)> = body.split(';').filter_map(|p| {
+                    let (x, y) = p.split_once(',')?;
+                    Some((x.trim().parse().ok()?, y.trim().parse().ok()?))
+                }).collect();
+                let touch = |(x, y): (f32, f32), phase: TouchPhase| {
+                    slint::platform::update_timers_and_animations();
+                    let position = i_slint_core::lengths::LogicalPoint::new(x, y);
+                    ui.window().dispatch_event(slint::platform::WindowEvent::internal(InternalEvent::Touch { id: 0, position, phase, event_time: None, history: Default::default() }));
+                    std::thread::sleep(std::time::Duration::from_millis(1));
+                };
+                let frame = || headless::settle(&window, 40);
+                if let Some(&first) = pts.first() {
+                    touch(first, TouchPhase::Started);
+                    frame();
+                    // The finger lifts in the same burst as the last moves,
+                    // or after a still 200 ms.
+                    let bursts: Vec<&[(f32, f32)]> = pts[1..].chunks(3).collect();
+                    for (i, burst) in bursts.iter().enumerate() {
+                        for &p in burst.iter() {
+                            touch(p, TouchPhase::Moved);
+                        }
+                        if i + 1 < bursts.len() || hold {
+                            frame();
+                        }
+                    }
+                    if hold {
+                        headless::settle(&window, 200);
+                    }
+                    touch(*pts.last().unwrap(), TouchPhase::Ended);
+                    headless::settle(&window, 1500);
+                }
             }
             "file-code" => live.set_files_tab("code".into()),
             "jog" => live.set_run_tab("jog".into()),

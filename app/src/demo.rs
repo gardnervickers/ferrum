@@ -90,6 +90,7 @@ pub fn start(args: Args, cfg: Config, modules: Vec<Box<dyn Module>>, notes: Vec<
     let queue: Queue = Arc::default();
     slint::platform::set_platform(Box::new(DemoPlatform { window: window.clone(), queue: queue.clone(), t0: Instant::now() })).expect("set demo platform");
     let ui = MainWindow::new().expect("demo window");
+    crate::scroll::stop_on_release(ui.window());
     crate::boot::init_brand(&ui);
     let _ = ui.show();
     slint::spawn_local(crate::run(ui.clone_strong(), args, cfg, modules, notes, hal)).expect("start demo");

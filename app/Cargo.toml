@@ -24,15 +24,15 @@ toml = "0.8"
 toml_edit = "0.22"
 serde_json = "1"
 tungstenite = "0.29"
+# Slint internals, pinned to the slint release: the touch scrolling fix
+# (scroll.rs), and the OS the WASI demo reports (demo.rs; Slint counts every
+# wasm32 target as a web page and asks the browser, which WASI does not have).
+i-slint-core = "=1.19.0"
 
 [build-dependencies]
 slint-build = "1.19"
 uimirror = { path = "../crates/uimirror" }
 
-# Slint counts every wasm32 target as a web page and asks the browser (which
-# WASI does not have) for the OS; the demo tells it instead (demo.rs).
-[target.'cfg(target_os = "wasi")'.dependencies]
-i-slint-core = "=1.19.0"
 
 # The touchscreen: a winit window (X11 on the Pi). The browser demo (WASI,
 # scripts/build-demo) has no window of its own: web/ draws its screen.
