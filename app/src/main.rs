@@ -47,6 +47,7 @@ mod probe_defaults;
 mod probe_anim;
 mod tools;
 mod util;
+mod wcs_names;
 mod models;
 
 use config::Config;
@@ -1381,6 +1382,8 @@ async fn run(
     let tools = tools::wire(&ui, &handle, &cfg, tc_io.clone(), args.sim, has_setter, pending_defaults);
     let _tools_timer = tools::start_timer(&ui, &tools);
     TOOLS.with(|t| *t.borrow_mut() = Some(tools.clone()));
+    // Work offset names; the simulator keeps its own.
+    wcs_names::wire(&ui, settings::Settings::at(if args.sim { "wcs-names-sim" } else { "wcs-names" }));
     let offsets = offsets::wire(&ui, &handle, &cfg, args.sim);
     // The simulator keeps its own timeline, beside its own tool table.
     let history_path = if args.sim { Some(job::cache_dir().join("sim-history.jsonl")) } else { settings::Settings::dir().map(|d| d.join("history.jsonl")) };
@@ -1820,6 +1823,12 @@ fn screenshot(args: &Args, cfg: &Config, modules: &[Box<dyn Module>], out: &Path
     }
     let tools = tools::wire(&ui, &handle, cfg, Some(tc_io.clone() as Rc<dyn toolchange::Io>), true, true, Box::new(Vec::new));
     tools::apply_status(&ui, &tools, &s);
+    wcs_names::wire(&ui, settings::Settings::memory());
+    if args.show.iter().any(|w| w == "wcs-names") {
+        for (i, n) in [(0, "Vise left"), (1, "Vise right"), (3, "Fixture plate"), (6, "4th axis centre")] {
+            let _ = wcs_names::set(i, n);
+        }
+    }
     let offsets = offsets::wire(&ui, &handle, cfg, true);
     offsets::apply_status(&ui, &offsets, &s);
     plot::set_live(&ui, &plot, offsets::preflight_live(&offsets, &s));
@@ -1884,6 +1893,19 @@ fn screenshot(args: &Args, cfg: &Config, modules: &[Box<dyn Module>], out: &Path
             w if w.starts_with("override:") => live.set_feed_pct(w[9..].parse().unwrap_or(100)),
             w if w.starts_with("msg:") => live.set_message(w[4..].into()),
             "msg-error" => live.set_message_error(true),
+            // Named work offsets (seeded above) and their editors.
+            "wcs-names" => {}
+            "wcs-name-edit" => {
+                actions.invoke_offsets_select(1);
+                actions.invoke_text_edit("wcs-name".into());
+            }
+            "wcs-sel:3" => actions.invoke_offsets_select(3),
+            "pr-wcs" => {
+                actions.invoke_probe_mode("find".into());
+                actions.invoke_probe_wcs("G55".into());
+            }
+            "pr-wcs-open" => live.set_pr_dialog("wcs".into()),
+            "conv-wcs" => actions.invoke_conv_field("wcs".into()),
             w if w.starts_with("blocked:") => live.set_probe_blocked(w[8..].into()),
             "cube-hot" => live.set_cube_hot("M 10 10 L 90 10 L 90 90 Z".into()),
             "wu-secure" => actions.invoke_wu_secure(),

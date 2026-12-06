@@ -221,6 +221,32 @@ impl KeypadTarget for Keys {
     }
 }
 
+/// Text "wcs-name": the selected system's name, on the keyboard.
+impl crate::textentry::TextTarget for Keys {
+    fn label(&self, what: &str) -> Option<String> {
+        (what == "wcs-name").then(|| format!("{} NAME · EMPTY FOR NONE", CODES[self.0.borrow().selected]))
+    }
+    fn current(&self, what: &str) -> Option<String> {
+        (what == "wcs-name").then(|| crate::wcs_names::name(self.0.borrow().selected))
+    }
+    fn apply(&self, what: &str, v: &str) -> Option<Result<(), String>> {
+        if what != "wcs-name" {
+            return None;
+        }
+        let sel = self.0.borrow().selected;
+        let r = crate::wcs_names::set(sel, v);
+        if r.is_ok() {
+            if let Some(ui) = self.0.borrow().ui.upgrade() {
+                let live = ui.global::<Live>();
+                let n = crate::wcs_names::name(sel);
+                live.set_message(if n.is_empty() { format!("{} has no name now", CODES[sel]) } else { format!("{} is now called {n}", CODES[sel]) }.into());
+                live.set_message_error(false);
+            }
+        }
+        Some(r)
+    }
+}
+
 pub fn wire(ui: &MainWindow, machine: &Handle, cfg: &Config, sim: bool) -> Rc<RefCell<Offsets>> {
     // The simulator starts from its own offsets, not the machine's file.
     let table = if sim {
@@ -231,6 +257,7 @@ pub fn wire(ui: &MainWindow, machine: &Handle, cfg: &Config, sim: bool) -> Rc<Re
     };
     let o = Rc::new(RefCell::new(Offsets { pending: Default::default(), table, selected: 0, status: None, machine: machine.clone(), ui: ui.as_weak(), no_force_homing: cfg.get("TRAJ", "NO_FORCE_HOMING").is_some_and(|v| v.trim() == "1") }));
     crate::manual::add_keypad_target(Rc::new(Keys(o.clone())));
+    crate::textentry::add_target(Rc::new(Keys(o.clone())));
     let actions = ui.global::<Actions>();
     let t = o.clone();
     actions.on_offsets_select(move |i| {

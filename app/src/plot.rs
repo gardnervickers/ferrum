@@ -353,7 +353,7 @@ fn check_text(r: &Report, tp: &Toolpath, live: Option<&preflight::Live>) -> (Str
         };
         return (text, 1, *line);
     }
-    (format!("OK in {} · every move inside the limits", crate::offsets::CODES[wcs]), 0, 0)
+    (format!("OK in {} · every move inside the limits", crate::wcs_names::label(wcs)), 0, 0)
 }
 
 /// Why the loaded program must not start from line `from_line` (0: the

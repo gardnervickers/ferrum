@@ -449,7 +449,8 @@ component InfoGrid inherits VerticalLayout {
     GridLayout {
         spacing: 8px;
         Row {
-            Kv { label: "WCS"; value: Live.wcs; }
+            // A named offset shows its name, with the code moved up beside the caption.
+            Kv { label: Live.wcs-name(Live.wcs) != "" ? "WCS " + Live.wcs : "WCS"; value: Live.wcs-name(Live.wcs) != "" ? Live.wcs-name(Live.wcs) : Live.wcs; }
             Kv { label: "TOOL"; value: Live.tool; }
             Kv { label: "TOOL DIA"; value: Live.tool-dia; }
         }

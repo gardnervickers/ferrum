@@ -30,6 +30,12 @@ const TYPES: [(&str, &str, &str); 6] = [
     ("thread", "THREAD MILL", "thread_mill"),
 ];
 
+/// "G55 · Vise left" for a picker row, or "G55".
+fn wcs_item(i: usize) -> String {
+    let n = crate::wcs_names::name(i);
+    if n.is_empty() { WCS[i].to_string() } else { format!("{} · {n}", WCS[i]) }
+}
+
 const WCS: [&str; 9] = ["G54", "G55", "G56", "G57", "G58", "G59", "G59.1", "G59.2", "G59.3"];
 const CYCLES: [&str; 7] = ["DRILL", "PECK", "BREAK", "DWELL", "TAP", "RIGID TAP", "MANUAL"];
 
@@ -367,7 +373,16 @@ impl Conv {
             return ConvField { key: f.key.into(), label: self.label(f).into(), value: "—".into(), unit: "".into(), choice: false };
         }
         // Degrees read as part of the number.
-        let (value, unit) = if f.kind == Kind::Deg { (format!("{}°", self.get(f.key)), String::new()) } else { (self.get(f.key), self.unit(f)) };
+        let (mut value, unit) = if f.kind == Kind::Deg { (format!("{}°", self.get(f.key)), String::new()) } else { (self.get(f.key), self.unit(f)) };
+        if f.key == "wcs" {
+            // The operator's name for it, when it has one.
+            if let Some(i) = WCS.iter().position(|c| *c == value) {
+                let n = crate::wcs_names::name(i);
+                if !n.is_empty() {
+                    value = format!("{value} · {n}");
+                }
+            }
+        }
         ConvField { key: f.key.into(), label: self.label(f).into(), value: value.into(), unit: unit.into(), choice: matches!(f.kind, Kind::Choice(_) | Kind::Preset) }
     }
 
@@ -764,7 +779,9 @@ pub fn wire(ui: &MainWindow, job: Rc<RefCell<Job>>, settings: Settings) -> Rc<Re
             Kind::Choice(opts) => {
                 c.picking = Some(f.key);
                 let cur = c.get(f.key);
-                crate::picker::open(&ui, "conv", &c.label(f), opts.iter().map(|s| s.to_string()).collect(), opts.iter().position(|o| *o == cur));
+                // Work offsets carry their names; the pick is by position.
+                let items = opts.iter().enumerate().map(|(i, s)| if f.key == "wcs" { wcs_item(i) } else { s.to_string() }).collect();
+                crate::picker::open(&ui, "conv", &c.label(f), items, opts.iter().position(|o| *o == cur));
             }
             Kind::Preset => {
                 c.picking = Some(f.key);

@@ -66,6 +66,8 @@ component Cell inherits Rectangle {
 
 export component OffsetsScreen inherits Rectangle {
     property <bool> locked: Live.manual-locked || !Live.power;
+    // The WCS column: room for a name under the code.
+    property <length> wcs-w: Layout.portrait ? 230px : 280px;
     VerticalLayout {
         padding: Theme.gap;
         spacing: Theme.gap;
@@ -110,7 +112,7 @@ export component OffsetsScreen inherits Rectangle {
                 if Live.offsets-view != "timeline": HorizontalLayout {
                     padding-left: 12px;
                     padding-right: 12px;
-                    Label { width: 220px; text: "WCS"; }
+                    Label { width: root.wcs-w; text: "WCS"; }
                     // The A column only on a machine with an A axis.
                     for c in Live.has-a ? ["X", "Y", "Z", "A", "ROT"] : ["X", "Y", "Z", "ROT"]: Rectangle {
                         horizontal-stretch: 1;
@@ -134,11 +136,19 @@ export component OffsetsScreen inherits Rectangle {
                             HorizontalLayout {
                                 padding-left: 12px;
                                 padding-right: 12px;
-                                HorizontalLayout {
-                                    width: 220px;
-                                    spacing: 12px;
-                                    Text { vertical-alignment: center; text: o.wcs; font-family: Theme.display; font-size: Theme.t-value; color: Theme.ink; }
-                                    if o.active: VerticalLayout { alignment: center; Pill { text: "ACTIVE"; kind: "good"; } }
+                                // The code (and ACTIVE) over the name the operator gave it.
+                                VerticalLayout {
+                                    width: root.wcs-w;
+                                    alignment: center;
+                                    spacing: 0px;
+                                    HorizontalLayout {
+                                        spacing: 12px;
+                                        alignment: start;
+                                        Text { vertical-alignment: center; text: o.wcs; font-family: Theme.display; font-size: Theme.t-value; color: Theme.ink; }
+                                        if o.active: VerticalLayout { alignment: center; Pill { text: "ACTIVE"; kind: "good"; } }
+                                    }
+                                    // Always there (empty when unnamed), so naming a row never changes the row heights.
+                                    Text { text: Live.wcs-names[i]; font-family: Theme.body; font-weight: 600; font-size: Theme.t-small; color: Theme.muted; overflow: elide; }
                                 }
                                 Cell { text: o.x; dim: !o.used; enabled: !locked; tapped => { Actions.offsets-select(i); Actions.edit("off-x"); } }
                                 Cell { text: o.y; dim: !o.used; enabled: !locked; tapped => { Actions.offsets-select(i); Actions.edit("off-y"); } }
@@ -153,9 +163,11 @@ export component OffsetsScreen inherits Rectangle {
                     height: Theme.h-ctl;
                     spacing: 10px;
                     Btn { max-width: 240px; preferred-width: 240px; min-width: 144px; horizontal-stretch: 1; text: "MAKE " + Live.offsets-sel-label + " ACTIVE"; enabled: !locked && !Live.offsets[Live.offsets-selected].active; clicked => { Actions.offsets-activate(); } }
-                    Btn { max-width: 180px; preferred-width: 180px; min-width: 108px; horizontal-stretch: 1; text: "ZERO X HERE"; enabled: !locked; clicked => { Actions.offsets-zero(0); } }
-                    Btn { max-width: 180px; preferred-width: 180px; min-width: 108px; horizontal-stretch: 1; text: "ZERO Y HERE"; enabled: !locked; clicked => { Actions.offsets-zero(1); } }
-                    Btn { max-width: 180px; preferred-width: 180px; min-width: 108px; horizontal-stretch: 1; text: "ZERO Z HERE"; enabled: !locked; clicked => { Actions.offsets-zero(2); } }
+                    Btn { max-width: 180px; preferred-width: 180px; min-width: 108px; horizontal-stretch: 1; text: Layout.portrait ? "ZERO X" : "ZERO X HERE"; enabled: !locked; clicked => { Actions.offsets-zero(0); } }
+                    Btn { max-width: 180px; preferred-width: 180px; min-width: 108px; horizontal-stretch: 1; text: Layout.portrait ? "ZERO Y" : "ZERO Y HERE"; enabled: !locked; clicked => { Actions.offsets-zero(1); } }
+                    Btn { max-width: 180px; preferred-width: 180px; min-width: 108px; horizontal-stretch: 1; text: Layout.portrait ? "ZERO Z" : "ZERO Z HERE"; enabled: !locked; clicked => { Actions.offsets-zero(2); } }
+                    // A name is Ferrum's own, so it needs no power or homing.
+                    Btn { max-width: 200px; preferred-width: 200px; min-width: 120px; horizontal-stretch: 1; text: "NAME " + Live.offsets-sel-label; clicked => { Actions.text-edit("wcs-name"); } }
                     Btn { max-width: 200px; preferred-width: 200px; min-width: 120px; horizontal-stretch: 1; text: "CLEAR " + Live.offsets-sel-label; hold: true; enabled: !locked; clicked => { Actions.offsets-clear(); } }
                     Rectangle { horizontal-stretch: 1; }
                     Btn { max-width: 190px; preferred-width: 190px; min-width: 114px; horizontal-stretch: 1; text: "CLEAR ALL"; hold: true; enabled: !locked; clicked => { Actions.offsets-clear-all(); } }

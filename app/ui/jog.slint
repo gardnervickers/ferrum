@@ -306,7 +306,7 @@ component GotoPanel inherits VerticalLayout {
                 font-size: Theme.t-small;
                 color: Theme.sel-ink;
             }
-            Caption { x: 16px; y: 12px; text: Live.pf-wcs + " XY  ·  TOP VIEW"; }
+            Caption { x: 16px; y: 12px; text: Live.pf-wcs + " XY  ·  TOP VIEW" + (Live.wcs-name(Live.pf-wcs) != "" ? "  ·  " + Live.wcs-name(Live.pf-wcs) : ""); }
         }
     }
     HorizontalLayout {

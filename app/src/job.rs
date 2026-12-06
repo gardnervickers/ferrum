@@ -265,7 +265,7 @@ impl Job {
                     kind: o["kind"].as_str().unwrap_or("").into(),
                     name: o["name"].as_str().unwrap_or("").into(),
                     detail: {
-                        let d = o["detail"].as_str().unwrap_or("");
+                        let d = crate::wcs_names::annotate(o["detail"].as_str().unwrap_or(""));
                         let d = match o["id"].as_str().and_then(|id| self.readings.get(id)) {
                             Some(v) => format!("LAST {}  ·  {d}", reading_text(*v, &o["probe"])),
                             None => d.to_string(),

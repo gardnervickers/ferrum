@@ -368,7 +368,14 @@ export component ProbeScreen inherits Rectangle {
                     height: Theme.h-ctl;
                     if Live.pr-show-wcs: HorizontalLayout {
                         spacing: 10px;
-                        Label { horizontal-stretch: 1; vertical-alignment: center; text: "WRITE TO"; }
+                        // The chosen offset's name sits under the caption (the button keeps the code).
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            Label { text: "WRITE TO"; }
+                            // Always there, so WRITE TO stays put when the pick changes.
+                            Text { text: Live.wcs-name(Live.pr-wcs); font-family: Theme.body; font-weight: 600; font-size: Theme.t-small; color: Theme.muted; overflow: elide; }
+                        }
                         Btn { width: 190px; height: Theme.h-ctl; menu: true; text: Live.pr-wcs; family: Theme.body; font-size: Theme.t-value; enabled: !Live.pr-running; clicked => { Live.pr-dialog = "wcs"; } }
                     }
                     if !Live.pr-show-wcs: Note { height: parent.height; vertical-alignment: center; text: Live.pr-note; }
@@ -556,11 +563,11 @@ export component ProbeScreen inherits Rectangle {
                         content-height: wlist.preferred-height;
                         wlist := VerticalLayout {
                             spacing: 8px;
-                            for c in Live.wcs-codes: Btn {
+                            for c[i] in Live.wcs-codes: Btn {
                                 height: Theme.h-choice;
                                 family: Theme.body;
                                 font-size: Theme.t-value;
-                                text: c;
+                                text: Live.wcs-names[i] != "" ? c + "  ·  " + Live.wcs-names[i] : c;
                                 on: c == Live.pr-wcs;
                                 clicked => { Actions.probe-wcs(c); Live.pr-dialog = ""; }
                             }

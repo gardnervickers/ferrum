@@ -82,6 +82,14 @@ export global Live {
     in property <[DroRow]> dro;
     in property <[DroPos]> dro-pos;
     in property <string> wcs: "G54";
+    // Work offset names from wcs_names.rs, one per wcs-codes entry, "" when unnamed.
+    in property <[string]> wcs-names: ["", "", "", "", "", "", "", "", ""];
+    // The name of a code ("G55" -> "Vise left"), "" when it has none.
+    public pure function wcs-name(code: string) -> string {
+        code == "G54" ? wcs-names[0] : code == "G55" ? wcs-names[1] : code == "G56" ? wcs-names[2]
+            : code == "G57" ? wcs-names[3] : code == "G58" ? wcs-names[4] : code == "G59" ? wcs-names[5]
+            : code == "G59.1" ? wcs-names[6] : code == "G59.2" ? wcs-names[7] : code == "G59.3" ? wcs-names[8] : ""
+    }
     in property <string> tool: "T0";
     in property <string> tool-dia: "-";
     in property <string> feed: "0";

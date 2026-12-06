@@ -22,6 +22,7 @@ Ferrum is the screen you stand in front of: big targets, one job per screen, and
 - **Tools.** Edit the tool table on screen. With a tool setter, MEASURE sets a tool's length and CHECK catches a broken one.
 - **Jobs.** Chain probing steps, conversational operations and CAM programs into one job. Skip an op, start at an op, or stop after one. A probing step can measure a feature and pause when it is out of tolerance.
 - **Conversational.** Facing, hole patterns, helical bores and thread milling without CAM.
+- **Work offsets.** Edit G54 to G59.3 on screen, with a timeline that can put earlier values back. Give an offset a name ("Vise left") and it shows on the DRO, the probe and conversational pickers and the job list.
 - **Manual.** Jog, power feed, go-to positions, MDI with a searchable G-code library, and a keypad that does arithmetic.
 - **Setup.** A guided SETUP screen checks your machine and switches features on as their requirements are met.
 - **Browser screen.** The same UI in a browser on your LAN, compiled to WebAssembly. Off by default.

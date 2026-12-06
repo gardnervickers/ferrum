@@ -1134,7 +1134,7 @@ impl Probe {
             }
             Some("stock-apply") => {
                 self.flow = None;
-                lines.push(format!("Center written to {}", WCS[self.target_wcs()]));
+                lines.push(format!("Center written to {}", crate::wcs_names::label(self.target_wcs())));
             }
             Some("two-first") => {
                 if let Some((_, v)) = results.iter().find(|(n, _)| n == "two_face_probe_panel.receive_result") {
@@ -1170,7 +1170,7 @@ impl Probe {
             }
             Some("two-apply") => {
                 self.flow = None;
-                lines.push(format!("Center written to {}", WCS[self.target_wcs()]));
+                lines.push(format!("Center written to {}", crate::wcs_names::label(self.target_wcs())));
             }
             Some("cal-first") => {
                 for (name, v) in &results {
@@ -1216,9 +1216,9 @@ impl Probe {
                     }
                 }
                 if self.writes() && run.kind == "skew" {
-                    lines.push(format!("Rotation written to {}; its X0 Y0 stay", WCS[self.target_wcs()]));
+                    lines.push(format!("Rotation written to {}; its X0 Y0 stay", crate::wcs_names::label(self.target_wcs())));
                 } else if self.writes() && Self::needs(run.kind) == Needs::Probe {
-                    lines.push(format!("Written to {}", WCS[self.target_wcs()]));
+                    lines.push(format!("Written to {}", crate::wcs_names::label(self.target_wcs())));
                 } else if self.mode == "find" && !Self::reports_only(run.kind) {
                     lines.push("Measured only · nothing written".into());
                 }

@@ -89,6 +89,12 @@ impl Settings {
         self.save();
     }
 
+    pub fn remove(&mut self, key: &str) {
+        if self.values.remove(key).is_some() {
+            self.save();
+        }
+    }
+
     /// Replace every key that starts with `prefix`.
     pub fn set_list(&mut self, prefix: &str, items: impl IntoIterator<Item = String>) {
         self.values.retain(|k, _| !k.starts_with(prefix));
