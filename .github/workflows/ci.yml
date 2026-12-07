@@ -73,7 +73,9 @@ jobs:
 
       - name: Run harness
         run: |
-          if [ "$CONFIG" = custom ]; then harness/run $ARGS; else harness/run -c "$CONFIG"; fi
+          # Stop the run before the job limit so a hang still leaves its log and report.
+          if [ "$CONFIG" = custom ]; then set -- $ARGS; else set -- -c "$CONFIG"; fi
+          timeout -k 30 40m harness/run "$@"
         env:
           CONFIG: ${{ matrix.config }}
           ARGS: ${{ inputs.args }}
