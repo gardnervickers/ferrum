@@ -42,13 +42,14 @@ jobs:
     # One job per config so the suite runs in parallel and no shard nears the
     # time limit (the whole suite in one job passed 60 minutes on 2026-12-06).
     # A manual run with harness arguments runs those once, as "custom".
+    # mymill is left out: it needs the mymill checkout around this repo.
     name: Harness (${{ matrix.config }})
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        config: ${{ fromJSON(inputs.args && '["custom"]' || '["sim-mm","sim-inch","sim-gantry","sim-xyza","mymill"]') }}
+        config: ${{ fromJSON(inputs.args && '["custom"]' || '["sim-mm","sim-inch","sim-gantry","sim-xyza"]') }}
     steps:
       - uses: actions/checkout@v4
 
