@@ -39,9 +39,16 @@ jobs:
         run: cargo test --locked -q
 
   harness:
-    name: Harness (LinuxCNC sim)
+    # One job per config so the suite runs in parallel and no shard nears the
+    # time limit (the whole suite in one job passed 60 minutes on 2026-12-06).
+    # A manual run with harness arguments runs those once, as "custom".
+    name: Harness (${{ matrix.config }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        config: ${{ fromJSON(inputs.args && '["custom"]' || '["sim-mm","sim-inch","sim-gantry","sim-xyza","mymill"]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -64,7 +71,11 @@ jobs:
         run: cargo test -q -p ferrum-harness
 
       - name: Run harness
-        run: harness/run ${{ inputs.args }}
+        run: |
+          if [ "$CONFIG" = custom ]; then harness/run $ARGS; else harness/run -c "$CONFIG"; fi
+        env:
+          CONFIG: ${{ matrix.config }}
+          ARGS: ${{ inputs.args }}
 
       - name: Summary
         if: always()
@@ -73,6 +84,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: harness-report
+          name: harness-report-${{ matrix.config }}
           path: harness-out
           retention-days: 14
